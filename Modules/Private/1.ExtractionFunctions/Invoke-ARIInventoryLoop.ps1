@@ -21,6 +21,7 @@ function Invoke-ARIInventoryLoop {
 
     Write-Progress -Id 1 -activity 'Azure Inventory' -Status "1% Complete." -PercentComplete 1 -CurrentOperation ('Extracting: ' + $LoopName)
     $ReportCounter = 1
+    $GraphErrors = [System.Collections.ArrayList]::new()
     $LocalResults = [System.Collections.Generic.List[object]]::new()
     if($FSubscri.count -gt 200)
         {
@@ -39,7 +40,7 @@ function Invoke-ARIInventoryLoop {
                     catch
                         {
                             Write-Debug ((get-date -Format 'yyyy-MM-dd_HH_mm_ss')+' - '+'Extracting First 100 ' + $LoopName)
-                            $QueryResult = Search-AzGraph -Query $GraphQuery -first 100 -Subscription $Sub -Debug:$false
+                            $QueryResult = Search-AzGraph -Query $GraphQuery -first 100 -Subscription $Sub -Debug:$false -ErrorVariable +GraphErrors
                         }
                     $LocalResults.AddRange(@($QueryResult))
                     while ($QueryResult.SkipToken) {
@@ -54,7 +55,7 @@ function Invoke-ARIInventoryLoop {
                             {
                                 Write-Debug ((get-date -Format 'yyyy-MM-dd_HH_mm_ss')+' - '+'Extracting Next 100 ' + $LoopName + '. Loop Number: ' + $ReportCounterVar)
                                 Write-Progress -Id 1 -activity ('Extracting: ' + $LoopName) -Status "$ReportCounter% Complete." -PercentComplete ([Math]::Min($ReportCounter, 100))
-                                $QueryResult = Search-AzGraph -Query $GraphQuery -SkipToken $QueryResult.SkipToken -Subscription $Sub -first 100 -Debug:$false
+                                $QueryResult = Search-AzGraph -Query $GraphQuery -SkipToken $QueryResult.SkipToken -Subscription $Sub -first 100 -Debug:$false -ErrorVariable +GraphErrors
                             }
                         $LocalResults.AddRange(@($QueryResult))
                     }
@@ -74,7 +75,7 @@ function Invoke-ARIInventoryLoop {
             catch
                 {
                     Write-Debug ((get-date -Format 'yyyy-MM-dd_HH_mm_ss')+' - '+'Extracting First 100 ' + $LoopName)
-                    $QueryResult = Search-AzGraph -Query $GraphQuery -first 100 -Subscription $FSubscri -Debug:$false
+                    $QueryResult = Search-AzGraph -Query $GraphQuery -first 100 -Subscription $FSubscri -Debug:$false -ErrorVariable +GraphErrors
                 }
 
             $LocalResults.AddRange(@($QueryResult))
@@ -90,12 +91,13 @@ function Invoke-ARIInventoryLoop {
                     {
                         Write-Debug ((get-date -Format 'yyyy-MM-dd_HH_mm_ss')+' - '+'Extracting Next 100 ' + $LoopName + '. Loop Number: ' + $ReportCounterVar)
                         Write-Progress -Id 1 -activity ('Extracting: ' + $LoopName) -Status "$ReportCounter% Complete." -PercentComplete ([Math]::Min($ReportCounter, 100))
-                        $QueryResult = Search-AzGraph -Query $GraphQuery -SkipToken $QueryResult.SkipToken -Subscription $FSubscri -first 100 -Debug:$false
+                        $QueryResult = Search-AzGraph -Query $GraphQuery -SkipToken $QueryResult.SkipToken -Subscription $FSubscri -first 100 -Debug:$false -ErrorVariable +GraphErrors
                     }
                 $LocalResults.AddRange(@($QueryResult))
                 $ReportCounter ++
             }
         }
+        Add-ARICompletenessRecord -Kind 'Graph' -LoopName $LoopName -Query $GraphQuery -Subscriptions $FSubscri -ErrorRecord $GraphErrors
         Write-Progress -Id 1 -activity ('Extracting: ' + $LoopName) -Status "100% Complete." -Completed
     return $LocalResults.ToArray()
 }

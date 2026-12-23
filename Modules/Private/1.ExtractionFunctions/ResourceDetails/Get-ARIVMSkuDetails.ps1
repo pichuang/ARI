@@ -26,8 +26,9 @@ function Get-ARIVMSkuDetails {
             Write-Debug ((get-date -Format 'yyyy-MM-dd_HH_mm_ss')+' - '+'Getting VM SKU Details: '+$location)
             $tmp = [PSCustomObject]@{
                 Location    = $location
-                SKUs        = Get-AzComputeResourceSku $location -Debug:$false
+                SKUs        = Get-AzComputeResourceSku $location -Debug:$false -ErrorVariable SkuErrors
             }
+            Add-ARICompletenessRecord -Kind 'Error' -Call ('Compute SKUs: ' + $location) -Table 'Size columns of Virtual Machines, VM Scale Sets and AKS' -ErrorRecord $SkuErrors
             $tmp
         }
 

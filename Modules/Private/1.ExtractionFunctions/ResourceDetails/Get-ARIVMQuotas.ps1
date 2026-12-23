@@ -28,6 +28,7 @@ function Get-AriVMQuotas {
     catch
         {
             Write-Debug ((get-date -Format 'yyyy-MM-dd_HH_mm_ss')+' - '+'Error: ' + $_.Exception.Message)
+            Add-ARICompletenessRecord -Kind 'Error' -Call 'Access token for compute usages' -Table 'Quota Usage; quota columns of Virtual Machines, VM Scale Sets and AKS' -ErrorRecord $_
             return
         }
 
