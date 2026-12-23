@@ -17,6 +17,37 @@ AfterAll {
     Remove-Item Function:\Search-AzGraph, Function:\Get-AzSubscription, Function:\Get-AzContext, Function:\Get-AzAccessToken, Function:\Get-AzComputeResourceSku -ErrorAction SilentlyContinue
 }
 
+Describe 'Inventory module map' {
+    BeforeAll {
+        $Map = InModuleScope AzureResourceInventory { Get-ARICompletenessModuleMap }
+    }
+
+    It 'understands every inventory module of this repository' {
+        $Count = @(Get-ChildItem (Join-Path (Split-Path $PSScriptRoot -Parent) 'Modules/Public/InventoryModules/*/*.ps1')).Count
+        @($Map).Count | Should -Be $Count
+        @($Map | Where-Object Problem | ForEach-Object { $_.Module + ': ' + $_.Problem }) | Should -BeNullOrEmpty
+    }
+
+    It 'separates types with detail from types that only enrich other rows' {
+        $Firewall = $Map | Where-Object Module -eq 'AzureFirewall'
+        $Firewall.DetailTypes | Should -Be 'microsoft.network/azurefirewalls'
+        $Firewall.ReadTypes | Should -Contain 'microsoft.network/firewallpolicies'
+    }
+
+    It 'finds both types of a module that writes two kinds of rows, and a worksheet name held in a variable' {
+        ($Map | Where-Object Module -eq 'AutomationAccounts').DetailTypes | Sort-Object | Should -Be 'microsoft.automation/automationaccounts', 'microsoft.automation/automationaccounts/runbooks'
+        ($Map | Where-Object Module -eq 'VirtualMachine').Worksheet | Should -Be 'Virtual Machines'
+    }
+
+    It 'reports a module that does not have the expected structure' {
+        $Folder = New-Item -ItemType Directory -Path (Join-Path $TestDrive 'Modules/Test') -Force
+        'If ($Task -eq "Processing") { $a = $Resources | Where-Object { $_.TYPE -eq "microsoft.test/things" }; foreach ($1 in $a) { @{ "Name" = $1.name } } }' | Set-Content (Join-Path $Folder 'Broken.ps1')
+        $Result = InModuleScope AzureResourceInventory -Parameters @{ Path = $Folder.Parent.FullName } { Param($Path) Get-ARICompletenessModuleMap -InventoryModulesPath $Path }
+        $Result.Problem | Should -Match "no 'ID' field"
+        $Result.Problem | Should -Match 'worksheet name'
+    }
+}
+
 Describe 'Comparison queries' {
     It 'has no type exclusion and uses the ARI filter precedence' {
         InModuleScope AzureResourceInventory {
