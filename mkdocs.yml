@@ -59,6 +59,7 @@ nav:
       - Network Diagrams: features/network-diagrams.md
       - Security Center: features/security-center.md
       - Azure Advisor: features/azure-advisor.md
+      - Completeness Check: features/completeness.md
   - Advanced:
       - Automation: advanced/automation.md
       - GitHub Actions: advanced/github-actions.md
