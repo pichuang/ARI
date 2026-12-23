@@ -134,3 +134,47 @@ function global:Stop-FakeRestServer {
     $Server.Listener.Stop(); $Server.Listener.Close()
     $Server.Job | Remove-Job -Force
 }
+
+function global:New-FakeSnapshot {
+    Param($Resources = @(), $Subscriptions = @($global:FakeSubscriptionA), $FailedTable, $ErrorText = 'Too Many Requests', $Visible)
+    $Snapshot = [PSCustomObject]@{
+        StartTime = [datetime]'2020-01-01T00:00:00Z'; EndTime = [datetime]'2020-01-01T00:01:00Z'
+        Items = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        Tables = [System.Collections.Generic.List[object]]::new(); SubscriptionIds = $Subscriptions
+        VisibleSubscriptions = [System.Collections.Generic.HashSet[string]]::new([string[]]@($(if ($null -ne $Visible) { $Visible } else { $Subscriptions })), [System.StringComparer]::OrdinalIgnoreCase)
+        VisibilityError = ''; Error = ''
+    }
+    foreach ($Pair in @(@('resources', 'Resources'), @('networkresources', 'Network Resources'), @('supportresources', 'SupportTickets'), @('recoveryservicesresources', 'Backup Items'), @('desktopvirtualizationresources', 'Virtual Desktop')))
+        {
+            $Failed = $Pair[0] -eq $FailedTable
+            $Snapshot.Tables.Add([PSCustomObject]@{ Table = $Pair[0]; LoopName = $Pair[1]; Complete = !$Failed; Status = $(if ($Failed) { '429' }); Error = $(if ($Failed) { $ErrorText }) })
+        }
+    foreach ($Item in $Resources)
+        {
+            $Snapshot.Items[$Item.id] = [PSCustomObject]@{ id = $Item.id; name = $Item.name; type = $Item.type; kind = $Item.kind; subscriptionId = $Item.subscriptionId; table = 'resources' }
+        }
+    $Snapshot
+}
+
+function global:New-FakeTracking {
+    Param($Subscriptions = @($global:FakeSubscriptionA), $FailedLoop, [switch]$NoExclusion)
+    $Tracking = @{ RestCalls = 8; Queries = [System.Collections.Generic.List[object]]::new(); Failures = [System.Collections.Generic.List[object]]::new() }
+    foreach ($Pair in @(@('resources', 'Resources'), @('networkresources', 'Network Resources'), @('SupportResources', 'SupportTickets'), @('recoveryservicesresources', 'Backup Items'), @('desktopvirtualizationresources', 'Virtual Desktop')))
+        {
+            $Query = $Pair[0]
+            if ($Pair[0] -eq 'resources' -and !$NoExclusion) { $Query += " | where type !in ('microsoft.logic/workflows','microsoft.compute/snapshots')" }
+            $Tracking.Queries.Add([PSCustomObject]@{ LoopName = $Pair[1]; Query = $Query; Subscriptions = $Subscriptions; Failed = $Pair[1] -eq $FailedLoop })
+        }
+    $Tracking
+}
+
+# Reads a section of the Completeness worksheet as text rows
+function global:Read-CompletenessSheet {
+    Param($File)
+    $Excel = Open-ExcelPackage -Path $File
+    $Sheet = $Excel.Workbook.Worksheets['Completeness']
+    $Names = @($Excel.Workbook.Worksheets.Name)
+    $Rows = if ($Sheet) { foreach ($Row in 1..$Sheet.Dimension.End.Row) { , @(foreach ($Column in 1..7) { $Sheet.Cells[$Row, $Column].Value }) } }
+    Close-ExcelPackage $Excel -NoSave
+    [PSCustomObject]@{ Worksheets = $Names; Rows = @($Rows); Text = (@($Rows | ForEach-Object { $_ -join ' | ' }) -join "`n") }
+}
