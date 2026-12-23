@@ -31,6 +31,9 @@
 .PARAMETER QuotaUsage
     Use this parameter to include Quota information
 
+.PARAMETER Completeness
+    Use this parameter to add the Completeness sheet. It compares the report with Azure Resource Graph per resource type and lists missed types and failed calls.
+
 .PARAMETER IncludeTags
     Use this parameter to include Tags of every Azure Resources. Each tag is written as its own row, and Heavy mode batching is enabled automatically to limit memory use.
 
@@ -157,6 +160,7 @@ Function Invoke-ARI {
         [Alias("Costs","IncludeCost")]
         [switch]$IncludeCosts,
         [switch]$QuotaUsage,
+        [switch]$Completeness,
         [switch]$SkipDiagram,
         [switch]$Automation,
         [Alias("Low","Light")]
@@ -268,11 +272,20 @@ Function Invoke-ARI {
 
     Get-Job | Where-Object {$_.name -like 'ResourceJob_*'} | Remove-Job -Force | Out-Null
 
+    Initialize-ARICompleteness -Enabled $Completeness.IsPresent
+    if ($Completeness.IsPresent)
+        {
+            $CompletenessScope = @{ Subscriptions = $Subscriptions; SubscriptionID = $SubscriptionID; ResourceGroup = $ResourceGroup; ManagementGroup = $ManagementGroup; TagKey = $TagKey; TagValue = $TagValue; AzureEnvironment = $AzureEnvironment }
+            $CompletenessBefore = Get-ARICompletenessBaseline @CompletenessScope
+        }
+
     $ExtractionRuntime = [System.Diagnostics.Stopwatch]::StartNew()
 
         $ExtractionData = Start-ARIExtractionOrchestration -ManagementGroup $ManagementGroup -Subscriptions $Subscriptions -SubscriptionID $SubscriptionID -ResourceGroup $ResourceGroup -SecurityCenter $SecurityCenter -SkipAdvisory $SkipAdvisory -SkipPolicy $SkipPolicy -IncludeTags $IncludeTags -TagKey $TagKey -TagValue $TagValue -SkipAPIs $SkipAPIs -SkipVMDetails $SkipVMDetails -IncludeCosts $IncludeCosts -Automation $Automation -AzureEnvironment $AzureEnvironment
 
     $ExtractionRuntime.Stop()
+
+    if ($Completeness.IsPresent) { $CompletenessAfter = Get-ARICompletenessBaseline @CompletenessScope }
 
     $Resources = $ExtractionData.Resources
     # The Quota Usage sheet is opt-in, as documented for -QuotaUsage
@@ -370,6 +383,12 @@ Function Invoke-ARI {
             Write-Host "Report Building Finished: " -ForegroundColor Green -NoNewline
             Write-Host $ReportingTotalTime -ForegroundColor Cyan
         }
+
+        # Needs the finished workbook and the cache files, which are cleared below
+        if ($Completeness.IsPresent)
+            {
+                Start-ARICompletenessReport @CompletenessScope -File $File -ReportCache $ReportCache -Resources $Resources -Before $CompletenessBefore -After $CompletenessAfter -SkipAPIs $SkipAPIs
+            }
 
         # Clear memory to remove as many memory footprint as possible
         Clear-ARIMemory
