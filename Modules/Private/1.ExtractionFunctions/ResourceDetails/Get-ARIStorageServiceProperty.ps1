@@ -35,6 +35,7 @@ function Get-ARIStorageServiceProperty {
     catch
         {
             Write-Debug ((get-date -Format 'yyyy-MM-dd_HH_mm_ss')+' - '+'Error: ' + $_.Exception.Message)
+            Add-ARICompletenessRecord -Kind 'Error' -Call 'Access token for storage service properties' -Table 'Storage Accounts (blob and file settings)' -ErrorRecord $_
             $Header = $null
         }
 

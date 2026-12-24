@@ -184,6 +184,7 @@ See the [Automation Guide](https://github.com/microsoft/ARI/blob/main/docs/advan
 | IncludeTags | Include resource tags | `-IncludeTags` |
 | SkipPolicy | Skip Azure Policy collection | `-SkipPolicy` |
 | SkipVMDetails | Skip Azure VM Extra Details collection | `-SkipVMDetails` |
+| Completeness | Add a sheet that compares the report with Azure Resource Graph and lists failed calls | `-Completeness` |
 | SkipAdvisory | Skip Azure Advisory collection | `-SkipAdvisory` |
 | IncludeCosts | Includes Azure Cost details for the Subscriptions (Requires the module Az.CostManagement) | `-IncludeCosts` |
 | SkipVMDetails | Skip extra details for the VM Families (Quota, vCPUs and memory) | `-SkipVMDetails` |

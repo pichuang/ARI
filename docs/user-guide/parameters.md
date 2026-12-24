@@ -37,6 +37,7 @@ Azure Resource Inventory (ARI) offers a wide range of parameters to customize yo
 | **SkipVMDetails** | Skip Azure VM Extra Details collection | `-SkipVMDetails` |
 | **SkipAdvisory** | Skip Azure Advisory collection | `-SkipAdvisory` |
 | **IncludeCosts** | Include Azure Cost details (requires Az.CostManagement) | `-IncludeCosts` |
+| **Completeness** | Add the [Completeness](../features/completeness.md) sheet, which compares the report with Azure Resource Graph and lists failed calls | `-Completeness` |
 
 ## Output Options
 

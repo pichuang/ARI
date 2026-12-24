@@ -35,6 +35,7 @@ function Get-ARIAPIResources {
     catch
         {
             Write-Debug ((get-date -Format 'yyyy-MM-dd_HH_mm_ss')+' - '+'Error: ' + $_.Exception.Message)
+            Add-ARICompletenessRecord -Kind 'Error' -Call 'Access token for REST inventory' -Table 'Outages, Managed Identity, AdvisorScore, Reservation Advisor, Advisor and Policy' -ErrorRecord $_
             return
         }
     

@@ -32,6 +32,7 @@ function Get-ARIUnsupportedData {
     catch
         {
             Write-Debug ((get-date -Format 'yyyy-MM-dd_HH_mm_ss')+' - '+'Error: ' + $_.Exception.Message)
+            Add-ARICompletenessRecord -Kind 'Error' -Call 'Access token for Advisor retirement metadata' -Table 'Retiring Feature and Retiring Date columns' -ErrorRecord $_
             return
         }
     $AdvisorMetadataUrl = "https://management.azure.com/providers/Microsoft.Advisor/metadata?api-version=2025-01-01&%24filter=recommendationCategory%20eq%20'HighAvailability'%20and%20recommendationSubCategory%20eq%20'ServiceUpgradeAndRetirement'%20and%20retirementDate%20ge%20'2024-01-01'&%24expand=ibiza"
@@ -43,8 +44,10 @@ function Get-ARIUnsupportedData {
     catch
         {
             Write-Debug ((get-date -Format 'yyyy-MM-dd_HH_mm_ss')+' - '+'Error: ' + $_.Exception.Message)
+            Add-ARICompletenessRecord -Kind 'Error' -Call 'Advisor retirement metadata' -Table 'Retiring Feature and Retiring Date columns' -ErrorRecord $_
             return
         }
+    Add-ARICompletenessRecord -Kind 'Rest' -Uri $AdvisorMetadataUrl -Response $AdvisorMetadata
     
     $AdvisorRetirementData = foreach ($advisor in $AdvisorMetadata.value[0].properties.supportedValues)
         {

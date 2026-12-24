@@ -56,7 +56,7 @@ function Invoke-ARIRestParallel {
             }
         }
 
-        [PSCustomObject]@{ Key = $Request.Key; Response = $Response; Error = $ErrorText; Uri = $Request.Uri; Seconds = $Timer.Elapsed.TotalSeconds; Retries = ($Retries -join ', ') }
+        [PSCustomObject]@{ Key = $Request.Key; Response = $Response; Error = $ErrorText; Status = $Status; Uri = $Request.Uri; Seconds = $Timer.Elapsed.TotalSeconds; Retries = ($Retries -join ', ') }
     }
 
     foreach ($Item in $Responses) {
@@ -66,6 +66,7 @@ function Invoke-ARIRestParallel {
         if ($Item.Error) {
             Write-Debug ((get-date -Format 'yyyy-MM-dd_HH_mm_ss')+' - '+'Error: ' + $Item.Error + ' (' + ($Item.Uri -replace '\?.*$', '') + ')')
         }
+        Add-ARICompletenessRecord -Kind 'Rest' -Uri $Item.Uri -StatusCode $Item.Status -ErrorMessage $Item.Error -Response $Item.Response
         $Results[$Item.Key] = $Item.Response
     }
 

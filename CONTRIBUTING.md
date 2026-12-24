@@ -25,6 +25,7 @@
       - [2.ProcessingFunctions](#2.ProcessingFunctions)
       - [3.ReportingFunctions](#3.ReportingFunctions)
          - [StyleFunctions](#3.ReportingFunctions/StyleFunctions)
+      - [5.CompletenessFunctions](#5.CompletenessFunctions)
    - [Resource Types](#Resource-Types)
       - [Resource Type Modules](#Resource-Type-Modules)
       - [Resource Type Subfolders](#Resource-Type-Subfolders)
@@ -227,6 +228,27 @@ This modules will be loaded and the functions will be available for the script a
 | `Start-ARIExcelCustomization.ps1`    | Customizes Excel reports with specific formatting and styles.               |
 | `Start-ARIExcelOrdening.ps1`         | Orders and organizes data in Excel reports.                                 |
 | `Support.json`                       | Provides configuration or metadata support for reporting functions.         |
+
+#### 5.CompletenessFunctions
+
+Used by `Invoke-ARI -Completeness`. See [Completeness Check](docs/features/completeness.md).
+
+| Script File                          | Description                                                                 |
+|--------------------------------------|-----------------------------------------------------------------------------|
+| `Add-ARICompletenessRecord.ps1` | Records ARI calls and their failures for the Completeness worksheet. |
+| `Build-ARICompletenessReport.ps1` | Writes the Completeness worksheet. |
+| `Compare-ARICompleteness.ps1` | Compares the ARI detail rows with Resource Graph per resource type. |
+| `Get-ARICompletenessBaseline.ps1` | Takes a snapshot of the resource IDs that Resource Graph returns for the ARI scope. |
+| `Get-ARICompletenessCallInfo.ps1` | Names a REST call and the worksheets that depend on it. |
+| `Get-ARICompletenessDetail.ps1` | Collects the resource IDs that ARI wrote as detail rows. |
+| `Get-ARICompletenessIdType.ps1` | Returns the resource type of an Azure resource ID in lower case. |
+| `Get-ARICompletenessModuleMap.ps1` | Reads from the inventory modules which resource types they write to which worksheet. |
+| `Get-ARICompletenessQuery.ps1` | Builds the Resource Graph queries of the completeness baseline. |
+| `Get-ARICompletenessReportData.ps1` | Turns the comparison into the sections of the Completeness worksheet. |
+| `Initialize-ARICompleteness.ps1` | Turns completeness tracking on or off for one ARI run. |
+| `Invoke-ARICompletenessSearch.ps1` | Runs one Resource Graph query and reports whether the result is complete. |
+| `Start-ARICompletenessReport.ps1` | Runs the comparison and adds the Completeness worksheet to the report. |
+| `Test-ARICompletenessContract.ps1` | Checks that the ARI internals used by the comparison still look as expected. |
 
 
 

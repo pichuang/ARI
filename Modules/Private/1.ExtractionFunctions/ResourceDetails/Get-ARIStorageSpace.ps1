@@ -33,6 +33,7 @@ function Get-AriStorageSpace {
     catch
         {
             Write-Debug ((get-date -Format 'yyyy-MM-dd_HH_mm_ss')+' - '+'Error: ' + $_.Exception.Message)
+            Add-ARICompletenessRecord -Kind 'Error' -Call 'Access token for storage metrics' -Table 'Storage Accounts (used capacity)' -ErrorRecord $_
             $Header = $null
         }
 
