@@ -275,6 +275,7 @@ Function Invoke-ARI {
     $ExtractionRuntime.Stop()
 
     $Resources = $ExtractionData.Resources
+    $GraphResources = $ExtractionData.GraphResources
     # The Quota Usage sheet is opt-in, as documented for -QuotaUsage
     $Quotas = if ($QuotaUsage) { $ExtractionData.Quotas }
     $CostData = $ExtractionData.Costs
@@ -308,11 +309,16 @@ Function Invoke-ARI {
         }
 
     #### Creating Excel file variable:
-    $FileName = ($ReportName + "_Report_" + (get-date -Format "yyyy-MM-dd_HH_mm") + ".xlsx")
-    $File = Join-Path $DefaultPath $FileName
-    #$DFile = ($DefaultPath + $Global:ReportName + "_Diagram_" + (get-date -Format "yyyy-MM-dd_HH_mm") + ".vsdx")
-    $DDName = ($ReportName + "_Diagram_" + (get-date -Format "yyyy-MM-dd_HH_mm") + ".xml")
-    $DDFile = Join-Path $DefaultPath $DDName
+    $ReportTime = Get-Date -Format 'yyyy-MM-dd_HH_mm'
+    $Suffix = ''
+    $Run = 1
+    do
+        {
+            $File = Join-Path $DefaultPath "${ReportName}_Report_${ReportTime}${Suffix}.xlsx"
+            $DDFile = Join-Path $DefaultPath "${ReportName}_Diagram_${ReportTime}${Suffix}.xml"
+            $Suffix = "_$((++$Run))"
+        }
+    while ((Test-Path -LiteralPath $File) -or (Test-Path -LiteralPath $DDFile))
 
     Write-Debug ((get-date -Format 'yyyy-MM-dd_HH_mm_ss')+' - '+'Excel file: ' + $File)
 
@@ -346,7 +352,7 @@ Function Invoke-ARI {
 
     $ReportingRunTime = [System.Diagnostics.Stopwatch]::StartNew()
 
-        Start-ARIReporOrchestration -ReportCache $ReportCache -SecurityCenter $SecurityCenter -File $File -Quotas $Quotas -SkipPolicy $SkipPolicy -SkipAdvisory $SkipAdvisory -IncludeCosts $IncludeCosts -Automation $Automation -TableStyle $TableStyle
+        Start-ARIReporOrchestration -ReportCache $ReportCache -SecurityCenter $SecurityCenter -File $File -Quotas $Quotas -SkipPolicy $SkipPolicy -SkipAdvisory $SkipAdvisory -IncludeCosts $IncludeCosts -Automation $Automation -TableStyle $TableStyle -InTag $InTag -GraphResources $GraphResources -Subscriptions $Subscriptions
 
     Write-Debug ((get-date -Format 'yyyy-MM-dd_HH_mm_ss')+' - '+'Generating Overview sheet (Charts).')
 
